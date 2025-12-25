@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python动态粒子圣诞树</title>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+        }
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">Merry Christmas</div>
+    <script>
+        // 初始化场景、相机和渲染器
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // 轨道控制器
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        // 生成圣诞树粒子
+        const particleCount = 8000;
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+        const color = new THREE.Color();
+
+        for (let i = 0; i < particleCount; i++) {
+            const y = (Math.random() - 0.5) * 4;
+            const r = Math.sqrt(1 - y * y / 4) * (0.5 + Math.random() * 0.5) * (2 - y / 2);
+            const theta = Math.random() * Math.PI * 2;
+            const x = r * Math.cos(theta);
+            const z = r * Math.sin(theta);
+
+            positions[i * 3] = x;
+            positions[i * 3 + 1] = y;
+            positions[i * 3 + 2] = z;
+
+            // 粉色系渐变
+            const hue = 0.9 - (y + 2) / 8 * 0.3;
+            color.setHSL(hue, 1, 0.5 + Math.random() * 0.3);
+            colors[i * 3] = color.r;
+            colors[i * 3 + 1] = color.g;
+            colors[i * 3 + 2] = color.b;
+        }
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const tree = new THREE.Points(geometry, new THREE.PointsMaterial({
+            size: 0.05,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.8
+        }));
+        scene.add(tree);
+
+        // 树顶装饰
+        const topGeometry = new THREE.SphereGeometry(0.2, 32, 32);
+        const topMaterial = new THREE.MeshBasicMaterial({ color: 0xff0066 });
+        const top = new THREE.Mesh(topGeometry, topMaterial);
+        top.position.y = 2.1;
+        scene.add(top);
+
+        // 地面圆环
+        const ringGeometry = new THREE.RingGeometry(1, 2, 64);
+        const ringMaterial = new THREE.MeshBasicMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.3
+        });
+        const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+        ring.rotation.x = -Math.PI / 2;
+        scene.add(ring);
+
+        // 雪花粒子
+        const snowCount = 200;
+        const snowGeometry = new THREE.BufferGeometry();
+        const snowPositions = new Float32Array(snowCount * 3);
+        for (let i = 0; i < snowCount; i++) {
+            const x = (Math.random() - 0.5) * 10;
+            const y = Math.random() * 10;
+            const z = (Math.random() - 0.5) * 10;
+            snowPositions[i * 3] = x;
+            snowPositions[i * 3 + 1] = y;
+            snowPositions[i * 3 + 2] = z;
+        }
+        snowGeometry.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+        const snow = new THREE.Points(snowGeometry, new THREE.PointsMaterial({
+            size: 0.1,
+            color: 0xffffff
+        }));
+        scene.add(snow);
+
+        camera.position.z = 5;
+
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // 雪花下落动画
+            const snowAttr = snowGeometry.attributes.position;
+            for (let i = 1; i < snowAttr.count; i += 3) {
+                snowAttr.array[i] -= 0.02;
+                if (snowAttr.array[i] < -5) {
+                    snowAttr.array[i] = 10;
+                }
+            }
+            snowAttr.needsUpdate = true;
+
+        
